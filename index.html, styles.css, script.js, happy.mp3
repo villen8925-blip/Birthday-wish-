@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Happy Birthday!</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="scene">
+    <canvas id="confetti"></canvas>
+
+    <div id="decor">
+      <div id="balloon-container"></div>
+      <div id="sparkles"></div>
+    </div>
+
+    <h1 id="headline"><span id="hb">Happy Birthday</span><br><span id="name">Your Name</span></h1>
+
+    <div id="startOverlay" class="overlay">
+      <div class="card">
+        <h2>Open your wish 🎉</h2>
+        <p>Tap to start</p>
+        <button id="startBtn">Start</button>
+      </div>
+    </div>
+
+    <!-- Hidden audio — put happy.mp3 in same folder or update src -->
+    <audio id="music" src="happy.mp3" preload="auto"></audio>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
+/* Reset + basics */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html,body,#scene { height: 100%; width: 100%; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+
+/* Background gradient + subtle stars */
+#scene {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(circle at 20% 20%, #2b2b7a 0%, #0f1226 60%, #061026 100%);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Headline styling */
+#headline {
+  position: absolute;
+  text-align: center;
+  z-index: 30;
+  font-size: clamp(2.2rem, 5vw, 4.5rem);
+  line-height: 0.9;
+  pointer-events: none;
+  -webkit-text-stroke: 1px rgba(0,0,0,0.18);
+  transform: translateY(-5vh);
+}
+
+#hb { font-weight: 700; font-size: 0.8em; letter-spacing: 2px; color: #fffdfa; display:block; text-shadow: 0 6px 18px rgba(0,0,0,0.6); }
+#name {
+  display:block;
+  margin-top: 8px;
+  font-weight: 800;
+  color: #ffd1e6;
+  filter: drop-shadow(0 10px 20px rgba(255,102,180,0.12));
+  animation: glow 2.6s ease-in-out infinite;
+}
+
+/* Glow animation */
+@keyframes glow {
+  0%,100% { text-shadow: 0 0 6px rgba(255,100,180,0.25), 0 10px 30px rgba(255,100,180,0.08); transform: translateY(-1px) scale(1); }
+  50% { text-shadow: 0 0 28px rgba(255,150,200,0.55), 0 20px 40px rgba(255,120,200,0.12); transform: translateY(-6px) scale(1.02); }
+}
+
+/* Overlay start card */
+.overlay {
+  position: absolute; inset:0; display:flex; align-items:center; justify-content:center; z-index:60;
+  background: linear-gradient(180deg, rgba(0,0,0,0.45), rgba(0,0,0,0.5));
+  backdrop-filter: blur(3px);
+}
+
+.card {
+  background: linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
+  border-radius: 16px;
+  padding: 26px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+  color: #fff;
+  transform: translateY(0);
+}
+
+.card h2 { font-size: 1.4rem; margin-bottom:6px; }
+.card p { opacity: .85; margin-bottom: 12px; }
+
+/* Start button */
+#startBtn {
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(90deg,#ff6aa3,#ffd86b);
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(255,110,150,0.12);
+  transition: transform .14s ease;
+}
+#startBtn:active { transform: translateY(2px) scale(.995); }
+
+/* Balloon container + balloons */
+#balloon-container { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+
+/* One balloon style — JS clones and colors */
+.balloon {
+  position: absolute;
+  bottom: -160px;
+  width: 80px;
+  height: 110px;
+  border-radius: 50% 50% 45% 45%;
+  transform-origin: 50% 100%;
+  box-shadow: inset -6px -8px 18px rgba(0,0,0,0.12);
+  opacity: 0.96;
+}
+
+/* string */
+.balloon:after {
+  content: "";
+  position: absolute;
+  bottom: -60px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2px;
+  height: 60px;
+  background: linear-gradient(#ddd, rgba(255,255,255,0.08));
+  border-radius: 1px;
+}
+
+/* balloon float animation */
+@keyframes floatUp {
+  0% { transform: translateY(0) rotate(-6deg); opacity: 0; }
+  8% { opacity: 1; }
+  100% { transform: translateY(-140vh) rotate(12deg); opacity: 0.9; }
+}
+
+/* small decorative sparkles */
+#sparkles { position:absolute; inset:0; z-index:25; pointer-events:none; }
+
+/* responsive tweaks */
+@media (max-width:640px) {
+  #headline { font-size: clamp(1.8rem, 8vw, 3rem); transform: translateY(-2vh); }
+  .card { padding: 18px; border-radius: 12px; }
+	}
+	// script.js
+// Main controller: balloons, confetti, start behavior, headline typing
+
+const startBtn = document.getElementById('startBtn');
+const overlay = document.getElementById('startOverlay');
+const music = document.getElementById('music');
+const balloonContainer = document.getElementById('balloon-container');
+const confettiCanvas = document.getElementById('confetti');
+const nameEl = document.getElementById('name');
+
+// Customize this name:
+nameEl.textContent = "Aisha"; // <-- change to the person's name
+
+// Resize canvas
+function fitCanvas() {
+  confettiCanvas.width = window.innerWidth;
+  confettiCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', fitCanvas);
+fitCanvas();
+
+// ---------- Balloons ----------
+const balloonColors = ['#ff7ab6','#ffd46b','#7ae6ff','#a98cff','#ff9f76','#9effc9'];
+function spawnBalloon() {
+  const b = document.createElement('div');
+  b.className = 'balloon';
+  const size = 60 + Math.random() * 60;
+  b.style.width = size + 'px';
+  b.style.height = (size * 1.25) + 'px';
+  const x = Math.random() * 100;
+  b.style.left = x + '%';
+  b.style.background = balloonColors[Math.floor(Math.random()*balloonColors.length)];
+  const delay = Math.random() * 2;
+  const duration = 10 + Math.random()*12;
+  b.style.animation = `floatUp ${duration}s linear ${delay}s forwards`;
+  b.style.zIndex = 10 + Math.floor(Math.random()*10);
+  const rot = (Math.random()*40)-20;
+  b.style.transform = `rotate(${rot}deg)`;
+  balloonContainer.appendChild(b);
+  // remove after finished
+  setTimeout(()=> b.remove(), (delay + duration + 1) * 1000);
+}
+
+function startBalloons() {
+  // initial burst
+  for(let i=0;i<10;i++){ setTimeout(spawnBalloon, i*120); }
+  // continuous spawn
+  window._balloonInterval = setInterval(spawnBalloon, 1200);
+}
+
+// ---------- Simple confetti system ----------
+const ctx = confettiCanvas.getContext('2d');
+let confettiPieces = [];
+function confettiBurst(x, y, count=120) {
+  for(let i=0;i<count;i++){
+    confettiPieces.push({
+      x: x || Math.random()*confettiCanvas.width,
+      y: y || Math.random()*confettiCanvas.height/2,
+      vx: (Math.random()-0.5)*8,
+      vy: (Math.random()-2.5)*8,
+      r: 3 + Math.random()*6,
+      color: balloonColors[Math.floor(Math.random()*balloonColors.length)],
+      life: 80 + Math.random()*40
+    });
+  }
+}
+
+function confettiLoop(){
+  ctx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+  for(let i=confettiPieces.length-1;i>=0;i--){
+    const p = confettiPieces[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.18; // gravity
+    p.vx *= 0.995;
+    p.life--;
+    ctx.save();
+    ctx.translate(p.x,p.y);
+    ctx.rotate(Math.sin(p.life/10));
+    ctx.fillStyle = p.color;
+    ctx.fillRect(-p.r/2, -p.r/2, p.r*1.4, p.r);
+    ctx.restore();
+    if(p.y > confettiCanvas.height + 50 || p.life <= 0) confettiPieces.splice(i,1);
+  }
+  requestAnimationFrame(confettiLoop);
+}
+confettiLoop();
+
+// ---------- Sparkles (small floating dots) ----------
+function makeSparkle() {
+  const s = document.createElement('div');
+  s.className = 'tinySpark';
+  const size = 2 + Math.random()*4;
+  s.style.width = s.style.height = size + 'px';
+  s.style.borderRadius = '50%';
+  s.style.position = 'absolute';
+  s.style.left = (Math.random()*100)+'%';
+  s.style.top = (20 + Math.random()*60)+'%';
+  s.style.background = balloonColors[Math.floor(Math.random()*balloonColors.length)];
+  s.style.opacity = '0';
+  s.style.pointerEvents = 'none';
+  s.style.boxShadow = '0 6px 18px rgba(0,0,0,0.12)';
+  s.style.transition = 'transform 3s ease, opacity 3s ease';
+  document.getElementById('sparkles').appendChild(s);
+  requestAnimationFrame(()=> {
+    s.style.transform = `translateY(${(-8 - Math.random()*20)}vh) scale(${0.6+Math.random()*1.2})`;
+    s.style.opacity = 1;
+  });
+  setTimeout(()=> {
+    s.style.opacity = 0;
+    setTimeout(()=> s.remove(), 1200);
+  }, 2400);
+}
+function startSparkles() {
+  for(let i=0;i<10;i++) setTimeout(makeSparkle, i*180);
+  window._sparkleInterval = setInterval(makeSparkle, 800);
+}
+
+// ---------- Headline typing-effect (small reveal) ----------
+function typeHeadline() {
+  const hb = document.getElementById('hb');
+  const original = hb.textContent;
+  hb.textContent = '';
+  let i=0;
+  const t = setInterval(() => {
+    hb.textContent += original[i++] || '';
+    if(i > original.length) clearInterval(t);
+  }, 60);
+}
+
+// ---------- Start everything when user clicks Start ----------
+startBtn.addEventListener('click', async () => {
+  // hide overlay
+  overlay.style.transition = 'opacity .5s ease, transform .6s ease';
+  overlay.style.opacity = 0;
+  overlay.style.pointerEvents = 'none';
+  setTimeout(()=> overlay.remove(), 700);
+
+  // try to play music (user gesture allows this)
+  if(music) {
+    try { await music.play(); } catch(e) { console.warn('Music blocked', e); }
+  }
+
+  // animate things
+  typeHeadline();
+  startBalloons();
+  startSparkles();
+  confettiBurst(window.innerWidth/2, window.innerHeight/2, 160);
+
+  // periodic confetti + sparkle bursts
+  window._partyInterval = setInterval(()=>{
+    confettiBurst( Math.random()*window.innerWidth, Math.random()*window.innerHeight/2, 60);
+    for(let i=0;i<4;i++) setTimeout(makeSparkle, i*180);
+  }, 3500);
+});
+
+// Optional: click the headline to burst confetti
+document.getElementById('headline').addEventListener('click', (ev)=>{
+  confettiBurst(ev.clientX, ev.clientY, 220);
+  for(let i=0;i<8;i++) setTimeout(makeSparkle, i*120);
+});
+	
